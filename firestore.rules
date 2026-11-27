@@ -1,0 +1,96 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===== الأدمن الوحيد: حساب المالك =====
+    // UID:   CmBDMKhFWtgsXRNvcZpQLgUXwlj2
+    // Email: kasqm8080@gmail.com
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.uid == 'CmBDMKhFWtgsXRNvcZpQLgUXwlj2'
+        && request.auth.token.email == 'kasqm8080@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isSelf(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function likert(v) {
+      return v is int && v >= 1 && v <= 5;
+    }
+
+    function shortText(v) {
+      return v is string && v.size() <= 2000;
+    }
+
+    function validResponse(d) {
+      return d.keys().hasOnly(['a1_role', 'a2_gender', 'a2_age', 'a3_qualification', 'a4_experience', 'a5_workplace', 'a6_region', 'a7_wcc_training', 'a8_participant_code', 'a8_institution_type', 'b1_1', 'b1_2', 'b1_3', 'b1_4', 'b1_5', 'b2_1', 'b2_2', 'b2_3', 'b2_4', 'b3_1', 'b3_2', 'b3_3', 'b3_4', 'b3_5', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'd1_barriers', 'd2_relationship', 'd3_reforms', 'd4_pilot_unit', 'duration_min', 'submitted_at', 'consentAt', 'consentVersion', 'module', 'appVersion'])
+        && d.keys().hasAll(['submitted_at', 'consentAt', 'module', 'a1_role', 'a2_gender', 'a2_age', 'a3_qualification', 'a4_experience', 'a5_workplace', 'a6_region', 'a7_wcc_training'])
+        && d.submitted_at == request.time
+        && d.consentAt is timestamp
+        && d.module in ['C1', 'C2']
+        && d.a1_role is int && d.a1_role >= 1 && d.a1_role <= 5
+        && d.a2_gender is int && d.a2_gender >= 1 && d.a2_gender <= 2
+        && d.a2_age is int && d.a2_age >= 1 && d.a2_age <= 4
+        && d.a3_qualification is int && d.a3_qualification >= 1 && d.a3_qualification <= 4
+        && d.a4_experience is int && d.a4_experience >= 1 && d.a4_experience <= 5
+        && d.a5_workplace is int && d.a5_workplace >= 1 && d.a5_workplace <= 6
+        && d.a6_region is int && d.a6_region >= 1 && d.a6_region <= 4
+        && d.a7_wcc_training is int && d.a7_wcc_training >= 1 && d.a7_wcc_training <= 4
+        && likert(d.get('b1_1', 1))
+        && likert(d.get('b1_2', 1))
+        && likert(d.get('b1_3', 1))
+        && likert(d.get('b1_4', 1))
+        && likert(d.get('b1_5', 1))
+        && likert(d.get('b2_1', 1))
+        && likert(d.get('b2_2', 1))
+        && likert(d.get('b2_3', 1))
+        && likert(d.get('b2_4', 1))
+        && likert(d.get('b3_1', 1))
+        && likert(d.get('b3_2', 1))
+        && likert(d.get('b3_3', 1))
+        && likert(d.get('b3_4', 1))
+        && likert(d.get('b3_5', 1))
+        && likert(d.get('c1_1', 1))
+        && likert(d.get('c1_2', 1))
+        && likert(d.get('c1_3', 1))
+        && likert(d.get('c1_4', 1))
+        && likert(d.get('c1_5', 1))
+        && likert(d.get('c2_1', 1))
+        && likert(d.get('c2_2', 1))
+        && likert(d.get('c2_3', 1))
+        && likert(d.get('c2_4', 1))
+        && likert(d.get('c2_5', 1))
+        && (!('d1_barriers' in d) || (d.d1_barriers is list && d.d1_barriers.size() <= 3))
+        && shortText(d.get('d2_relationship', ''))
+        && shortText(d.get('d3_reforms', ''))
+        && shortText(d.get('d4_pilot_unit', ''))
+        && shortText(d.get('a8_participant_code', ''))
+        && shortText(d.get('a8_institution_type', ''));
+    }
+
+    // ردود الاستبيان: المستند باسم uid المشارك => مشاركة واحدة لكل حساب Google
+    match /responses/{uid} {
+      allow read: if isAdmin();
+      allow create: if isSelf(uid)
+                    && validResponse(request.resource.data)
+                    && existsAfter(/databases/$(database)/documents/participants/$(uid));
+      allow update, delete: if false;
+    }
+
+    // سجل المشاركين (بريد مموّه فقط): للأدمن، وللمشارك قراءة سجلّه هو
+    match /participants/{uid} {
+      allow read: if isAdmin() || isSelf(uid);
+      allow create: if isSelf(uid)
+                    && request.resource.data.keys().hasOnly(['emailMasked', 'provider', 'createdAt'])
+                    && request.resource.data.provider == 'google'
+                    && request.resource.data.createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

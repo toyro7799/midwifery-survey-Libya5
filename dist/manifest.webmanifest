@@ -1,0 +1,19 @@
+{
+  "name": "رحلة القبالة في ليبيا",
+  "short_name": "القبالة في ليبيا",
+  "description": "دراسة علمية سرية حول القبالة والرعاية المتمركزة حول المرأة في ليبيا",
+  "start_url": "/",
+  "display": "standalone",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#FBFAF7",
+  "theme_color": "#0F4C5C",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
